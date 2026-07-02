@@ -7,6 +7,7 @@ interface ContactForm {
   subject: string;
   message: string;
   website?: string; // honeypot field
+  turnstileToken?: string;
 }
 
 // Ensure this route is always dynamic (no prerender) and uses the Node.js runtime
@@ -21,6 +22,27 @@ function validate(formData: ContactForm) {
   if (!formData.subject?.trim()) errors.push("Subject is required");
   if (!formData.message?.trim()) errors.push("Message is required");
   return errors;
+}
+
+async function verifyTurnstile(
+  token: string,
+  remoteip?: string | null
+): Promise<boolean> {
+  if (!process.env.TURNSTILE_SECRET_KEY) {
+    throw new Error("TURNSTILE_SECRET_KEY is not set");
+  }
+
+  const body = new URLSearchParams();
+  body.append("secret", process.env.TURNSTILE_SECRET_KEY);
+  body.append("response", token);
+  if (remoteip) body.append("remoteip", remoteip);
+
+  const response = await fetch(
+    "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+    { method: "POST", body }
+  );
+  const data = await response.json();
+  return data.success === true;
 }
 
 function escapeHtml(text: string): string {
@@ -171,6 +193,27 @@ export async function POST(request: Request) {
     // Honeypot: silently return success so bots get no signal they were caught
     if (formData.website) {
       return NextResponse.json({ message: "Email sent successfully!" });
+    }
+
+    if (!formData.turnstileToken) {
+      return NextResponse.json(
+        { message: "Verification required" },
+        { status: 400 }
+      );
+    }
+
+    const remoteip =
+      request.headers.get("CF-Connecting-IP") ??
+      request.headers.get("X-Forwarded-For");
+    const turnstileValid = await verifyTurnstile(
+      formData.turnstileToken,
+      remoteip
+    );
+    if (!turnstileValid) {
+      return NextResponse.json(
+        { message: "Verification failed" },
+        { status: 400 }
+      );
     }
 
     const errors = validate(formData);

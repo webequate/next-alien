@@ -1,9 +1,10 @@
 "use client";
 // components/ContactForm.tsx
 import Heading from "@/components/Heading";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ContactForm as ContactFormData } from "@/interfaces/ContactForm";
 import FormInput from "@/components/FormInput";
+import { Turnstile, TurnstileInstance } from "@marsidev/react-turnstile";
 
 type MessageType = "success" | "error" | null;
 
@@ -18,6 +19,8 @@ const ContactForm: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string>("");
   const [messageType, setMessageType] = useState<MessageType>(null);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const turnstileRef = useRef<TurnstileInstance>(null);
 
   const handleChange = (
     event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
@@ -36,7 +39,7 @@ const ContactForm: React.FC = () => {
       const response = await fetch("/api/send-email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({ ...formData, turnstileToken }),
       });
 
       const result = await response.json();
@@ -61,6 +64,8 @@ const ContactForm: React.FC = () => {
       console.error("Email send error:", error);
     } finally {
       setIsLoading(false);
+      turnstileRef.current?.reset();
+      setTurnstileToken(null);
     }
   };
 
@@ -136,10 +141,21 @@ const ContactForm: React.FC = () => {
           aria-hidden="true"
         />
 
+        <div className="mb-4">
+          <Turnstile
+            ref={turnstileRef}
+            siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? ""}
+            onSuccess={setTurnstileToken}
+            onExpire={() => setTurnstileToken(null)}
+            onError={() => setTurnstileToken(null)}
+            options={{ theme: "auto", appearance: "interaction-only" }}
+          />
+        </div>
+
         <div>
           <button
             type="submit"
-            disabled={isLoading}
+            disabled={isLoading || !turnstileToken}
             aria-label="Send Message"
             className="text-light-1 dark:text-light-1 bg-accent-dark dark:bg-accent-dark hover:bg-accent-light dark:hover:bg-accent-light disabled:opacity-50 disabled:cursor-not-allowed font-general-medium flex justify-center items-center w-40 sm:w-40 mb-6 sm:mb-0 text-lg py-2.5 sm:py-3 rounded-lg duration-300"
           >

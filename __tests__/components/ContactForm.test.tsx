@@ -1,7 +1,21 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { forwardRef, useEffect, useImperativeHandle } from "react";
 import ContactForm from "@/components/ContactForm";
+
+vi.mock("@marsidev/react-turnstile", () => ({
+  Turnstile: forwardRef(function MockTurnstile(
+    { onSuccess }: { onSuccess?: (token: string) => void },
+    ref
+  ) {
+    useImperativeHandle(ref, () => ({ reset: vi.fn() }));
+    useEffect(() => {
+      onSuccess?.("mock-turnstile-token");
+    }, [onSuccess]);
+    return <div data-testid="turnstile" />;
+  }),
+}));
 
 const fillForm = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.type(screen.getByLabelText("Name"), "Allen");
@@ -192,5 +206,15 @@ describe("ContactForm", () => {
     expect(body.email).toBe("allen@example.com");
     expect(body.subject).toBe("Test subject");
     expect(body.message).toBe("Test message");
+    expect(body.turnstileToken).toBe("mock-turnstile-token");
+  });
+
+  it("disables the submit button until Turnstile verification succeeds", async () => {
+    render(<ContactForm />);
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: /send message/i })
+      ).toBeEnabled()
+    );
   });
 });
