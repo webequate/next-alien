@@ -17,6 +17,7 @@ const env = {
   EMAIL_FROM: "test@gmail.com",
   EMAIL_TO: "owner@example.com",
   TURNSTILE_SECRET_KEY: "test-secret",
+  NEXT_PUBLIC_SITE_URL: "https://allensaliens.com",
 };
 
 const makeRequest = (body: Record<string, unknown>) =>
@@ -40,7 +41,11 @@ beforeEach(() => {
   vi.stubGlobal(
     "fetch",
     vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ success: true }), { status: 200 })
+      new Response(JSON.stringify({
+          success: true,
+          hostname: "allensaliens.com",
+          action: "contact",
+        }), { status: 200 })
     )
   );
 });
@@ -105,7 +110,11 @@ describe("POST /api/send-email — Turnstile", () => {
 
   it("sends remoteip from CF-Connecting-IP to the siteverify request", async () => {
     const mockFetch = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ success: true }), { status: 200 })
+      new Response(JSON.stringify({
+          success: true,
+          hostname: "allensaliens.com",
+          action: "contact",
+        }), { status: 200 })
     );
     vi.stubGlobal("fetch", mockFetch);
 

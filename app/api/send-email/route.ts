@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requestHost, verifyTurnstile } from "@/lib/turnstile";
 import nodemailer from "nodemailer";
 
 interface ContactForm {
@@ -22,27 +23,6 @@ function validate(formData: ContactForm) {
   if (!formData.subject?.trim()) errors.push("Subject is required");
   if (!formData.message?.trim()) errors.push("Message is required");
   return errors;
-}
-
-async function verifyTurnstile(
-  token: string,
-  remoteip?: string | null
-): Promise<boolean> {
-  if (!process.env.TURNSTILE_SECRET_KEY) {
-    throw new Error("TURNSTILE_SECRET_KEY is not set");
-  }
-
-  const body = new URLSearchParams();
-  body.append("secret", process.env.TURNSTILE_SECRET_KEY);
-  body.append("response", token);
-  if (remoteip) body.append("remoteip", remoteip);
-
-  const response = await fetch(
-    "https://challenges.cloudflare.com/turnstile/v0/siteverify",
-    { method: "POST", body }
-  );
-  const data = await response.json();
-  return data.success === true;
 }
 
 function escapeHtml(text: string): string {
@@ -207,7 +187,8 @@ export async function POST(request: Request) {
       request.headers.get("X-Forwarded-For");
     const turnstileValid = await verifyTurnstile(
       formData.turnstileToken,
-      remoteip
+      remoteip,
+      requestHost(request)
     );
     if (!turnstileValid) {
       return NextResponse.json(
