@@ -43,7 +43,7 @@ describe("generateBaseMetadata", () => {
 
   it("defaults twitter card to summary_large_image", () => {
     const meta = generateBaseMetadata("Home", "Welcome", "/");
-    expect(meta.twitter?.card).toBe("summary_large_image");
+    expect(meta.twitter).toMatchObject({ card: "summary_large_image" });
   });
 
   it("accepts a custom twitter card type", () => {
@@ -54,7 +54,7 @@ describe("generateBaseMetadata", () => {
       undefined,
       "summary"
     );
-    expect(meta.twitter?.card).toBe("summary");
+    expect(meta.twitter).toMatchObject({ card: "summary" });
   });
 });
 
@@ -83,7 +83,7 @@ describe("generatePostMetadata", () => {
 
   it("always uses summary_large_image for the twitter card", () => {
     const meta = generatePostMetadata("Alien Bob", 42, "posts");
-    expect(meta.twitter?.card).toBe("summary_large_image");
+    expect(meta.twitter).toMatchObject({ card: "summary_large_image" });
   });
 
   it("uses a provided imageUrl as the OG image", () => {

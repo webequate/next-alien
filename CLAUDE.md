@@ -17,7 +17,7 @@ This is one of a family of 9 similar Next.js projects managed by Webequate. The 
 | Tailwind CSS | 3.x | PostCSS pipeline |
 | ESLint | 9 | Flat config (`eslint.config.mjs`) |
 | Prettier | 3.x | Integrated via `eslint-plugin-prettier` |
-| Nodemailer | 8 | Contact form email (Gmail SMTP) |
+| Nodemailer | 11 | Contact form email (Gmail SMTP) |
 | Deployment | Vercel | Node 24, no custom build command |
 
 ---
@@ -395,7 +395,7 @@ export const metadata: Metadata = {
 | File | Purpose |
 |---|---|
 | `vitest.config.ts` | jsdom environment, globals, `@/` alias pointing to project root |
-| `vitest.setup.ts` | Imports `@testing-library/jest-dom` to extend `expect` with DOM matchers |
+| `vitest.setup.ts` | Imports `@testing-library/jest-dom/vitest` to extend `expect` with DOM matchers |
 
 **Running tests:**
 
@@ -491,3 +491,4 @@ The following changes were made to reach the current state from a Next.js 15 / N
 5. **Dead code removal** — deleted unused components (`Layout.tsx`, `LayoutWidget.tsx`), unused state, unused variables.
 6. **tsconfig cleanup** — removed redundant include paths, removed deprecated `baseUrl`.
 7. **Node.js 24 LTS** — `.nvmrc`, `vercel.json`, `engines` all updated.
+8. **December 2026 refresh** — Next.js 16.5, React 19.3, `nodemailer` 8→11 (ships its own types; `@types/nodemailer` removed), `sharp` 0.35, Vitest 5, jsdom 31, jest-dom 8. `npm audit` clean.
